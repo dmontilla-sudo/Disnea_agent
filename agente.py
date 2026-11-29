@@ -5,7 +5,7 @@ El agente sigue los siguientes pasos:
 2. Encadenamiento hacia adelante de las reglas (exclusiones y alarmas)
 3. Acciones candidatas, ya filtradas por los límites L1, L2 y L4
 4. Búsqueda expectimax de profundidad 2
-5. Límite L3: si ina a decidir con creencia baja, pide confirmación
+5. Límite L3: si iba a decidir con creencia baja, pide confirmación
 6. Acción + registro de traza (percepción, estado, decisión, justificación)
 """
 
