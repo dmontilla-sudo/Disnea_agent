@@ -18,7 +18,7 @@ DISPOSICION = {
 }
 MOTIVOS = ("dolor_toracico", "tos_fiebre", "ortoapnea_edema", "sibilancias", "disnea_subita", "ansiedad_parestesias")
 PRUEBAS = ("ECG", "RX", "TROP", "BNP", "DDIM", "GASO", "ECO", "ANGIO")
-PRUEBAS_NOMBRE = ("ECG", "Radiografía de tórax", "Troponina", "Péptido natriurético", "Dímero D", "Gases arteriales", "Ecografía pulmonar", "Angio-TC")
+PRUEBA_NOMBRE = ("ECG", "Radiografía de tórax", "Troponina", "Péptido natriurético", "Dímero D", "Gases arteriales", "Ecografía pulmonar", "Angio-TC")
 EVENTOS = ("resultado_discordante", "deterioro", "prueba_tardia")
 MAX_REP = 3
 

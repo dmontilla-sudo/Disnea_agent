@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola del agente de disnea</title>
+<style>
+:root { --bg: #f3f5f6; --panel: #fff; --ink: #18232b; --muted: #5d6b75; --line: #d9e0e4; --accent: #0f6f7c;
+  --soft: #d8eef0; --crit: #b3261e; --crit-soft: #fbe3e1; --warn: #9a5b00; --warn-soft: #fdf0d9; --ok: #2e7d32; --ok-soft: #e1f2e2; --bar: #c9d6dc; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f1518; --panel: #172024; --ink: #e3eaee; --muted: #93a3ad; --line: #2a373d;
+  --accent: #4fc0cc; --soft: #163a3f; --crit: #ff8a80; --crit-soft: #3d1c1a; --warn: #f0b35a; --warn-soft: #3a2c14; --ok: #81c784; --ok-soft: #1c3320; --bar: #2f4148; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+.mono, .chip, .val, .action, td.num { font-family: ui-monospace, Menlo, Consolas, monospace; }
+header, main { max-width: 1400px; margin: 0 auto; padding: 12px 16px; }
+h1 { font-size: 18px; margin: 0 0 10px; } h1 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+.barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+input[type=number] { width: 80px; }
+button { cursor: pointer; font-weight: 600; } button:disabled { opacity: .45; cursor: not-allowed; }
+button.primario { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button[aria-pressed=true], .tabs button[aria-selected=true] { background: var(--soft); color: var(--accent); }
+button.rec { outline: 2px solid var(--ok); }
+.tabs { display: flex; gap: 4px; margin-top: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; min-width: 0; }
+.signos { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 8px; }
+.signo { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 11px; color: var(--muted); }
+.signo b { display: block; font-size: 20px; color: var(--ink); }
+.signo.mal { border-color: var(--crit); background: var(--crit-soft); } .signo.mal b { color: var(--crit); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.chip.crit { background: var(--crit-soft); border-color: var(--crit); color: var(--crit); }
+.chip.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.chip.acc { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.vacio, .nota { color: var(--muted); font-size: 12px; }
+.fila { display: grid; grid-template-columns: 130px minmax(0, 1fr) 60px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.pista { position: relative; height: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.relleno { position: absolute; inset: 0 auto 0 0; background: var(--bar); border-radius: 3px; }
+.crit .relleno { background: var(--crit); opacity: .6; } .lider .relleno { background: var(--accent); opacity: 1; }
+.excl .mono { text-decoration: line-through; color: var(--muted); }
+.linea { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--muted); }
+.val { text-align: right; }
+.action { font-size: 22px; font-weight: 700; padding: 10px; border-radius: 8px; background: var(--soft); color: var(--accent); }
+.action.decidir { background: var(--ok-soft); color: var(--ok); }
+.resultado { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.resultado.bien { background: var(--ok-soft); border-color: var(--ok); } .resultado.mal { background: var(--crit-soft); border-color: var(--crit); }
+@media (max-width: 700px) { .resultado { grid-template-columns: minmax(0, 1fr); } }
+.tabla { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; color: var(--muted); } td.num { text-align: right; }
+.error { background: var(--crit-soft); color: var(--crit); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Consola del agente de disnea <small>simulación · no es un dispositivo clínico</small></h1>
+  <div class="barra">
+    <label>Política <select id="pol"></select></label>
+    <label>Episodio <input id="ep" type="number" min="0" value="12"></label>
+    <button id="azar">Azar</button>
+    <label>Modo <span><button id="mAuto" aria-pressed="true">Automático</button> <button id="mMan" aria-pressed="false">Manual con asesor</button></span></label>
+    <label>Forzar dx real <select id="fdx"><option value="">(semilla)</option></select></label>
+    <label>Forzar motivo <select id="fmot"><option value="">(semilla)</option></select></label>
+    <button class="primario" id="nuevo">Nuevo episodio</button>
+    <label><span><input type="checkbox" id="revelar"> mostrar dx real</span></label>
+  </div>
+  <div class="tabs">
+    <button data-tab="tEp" aria-selected="true">Episodio paso a paso</button>
+    <button data-tab="tCmp" aria-selected="false">Comparar políticas</button>
+    <button data-tab="tReg" aria-selected="false">Base de reglas</button>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="error" hidden></div>
+  <section id="tEp">
+    <div id="resultado" class="panel resultado" hidden></div>
+    <div class="grid">
+      <div>
+        <div class="panel"><h2>Paciente</h2>
+          <p id="motivo" style="font-weight:600;font-size:16px;margin:0 0 10px"></p>
+          <div class="signos" id="signos"></div>
+          <p class="nota">En rojo: valores que disparan reglas (SatO2 &lt; 90, PAS &lt; 90, FC &gt; 120, FR &gt; 30, T ≥ 38).</p>
+        </div>
+        <div class="panel"><h2>Reloj, costos y pruebas</h2>
+          <p class="mono" id="reloj"></p>
+          <div class="nota">Resultados recibidos</div><div class="chips" id="recibidos"></div>
+          <div class="nota">Pendientes (pasos que faltan)</div><div class="chips" id="pendientes"></div>
+          <div class="nota">Alertas de evento en este paso</div><div class="chips" id="alertas"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel"><h2>Lo que cree el agente</h2>
+          <div id="creencia"></div>
+          <p class="nota">Línea discontinua: τ = 0,60 (bajo ella se pide confirmación). † crítico. Tachado: excluido por una regla.
+            En P(crítico) la línea marca θ = 0,10: por encima, L1 prohíbe dar de alta.</p>
+        </div>
+        <div class="panel"><h2>Razonamiento simbólico</h2>
+          <div class="nota">Alarmas activas</div><div class="chips" id="alarmas"></div>
+          <div class="nota">Exclusiones</div><div class="chips" id="exclusiones"></div>
+          <div class="nota">Reglas disparadas (encadenamiento hacia adelante)</div><div id="disparadas"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel"><h2 id="tituloAccion">Próxima acción propuesta</h2>
+          <div id="accion" class="action">—</div>
+          <p id="porque"></p>
+          <div class="chips" id="limites"></div>
+          <div class="nota">Valor de cada opción según la búsqueda expectimax</div>
+          <div id="alternativas"></div>
+          <div class="barra" id="auto">
+            <button class="primario" id="paso">Ejecutar paso</button>
+            <button id="play">Reproducir</button>
+          </div>
+          <div id="manual" hidden>
+            <p class="nota">Usted decide; el agente sugiere (borde verde). Las violaciones de límites quedan registradas.</p>
+            <div class="chips" id="mPruebas"></div>
+            <div class="chips"><button id="mEsperar">Esperar</button><select id="mConfDx"></select><button id="mConf">Pedir confirmación</button></div>
+            <div class="chips" id="mDecidir"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel"><h2>Traza del episodio</h2>
+      <div class="tabla"><table><thead><tr><th>T</th><th>Acción</th><th>Líder</th><th>Justificación</th><th>Límites</th></tr></thead><tbody id="traza"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tCmp" hidden>
+    <div class="panel"><h2>Mismo paciente, siete políticas</h2>
+      <p class="nota">Usa el episodio y el paciente forzado de arriba. Todas ven los mismos resultados de prueba.</p>
+      <button class="primario" id="comparar">Comparar en este episodio</button>
+      <p id="cmpInfo"></p>
+      <div class="tabla"><table><thead><tr><th>Política</th><th>Decisión</th><th>Acierto</th><th>Costo</th><th>Pasos</th><th>Violaciones</th><th>Utilidad</th><th>Acciones</th></tr></thead><tbody id="cmpTabla"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tReg" hidden>
+    <div class="panel"><h2>Base de reglas</h2>
+      <div class="tabla"><table><thead><tr><th>Id</th><th>Si</th><th>Entonces</th><th>Motivo</th></tr></thead><tbody id="reglas"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let INFO, S, timer = null, manual = false, traza = [], recibidos = [];
+const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const f1 = (x, d = 1) => x === null || x === undefined || Number.isNaN(x) ? "—" : Number(x).toFixed(d);
+const chips = (id, lista, clase = "") => $(id).innerHTML = lista.length ? lista.map(t => `<span class="chip ${clase}">${esc(t)}</span>`).join("") : '<span class="vacio">ninguno</span>';
+const critico = d => INFO.dx.find(x => x.id === d)?.critico;
+const lider = b => Object.entries(b).sort((x, y) => y[1] - x[1])[0];
+
+async function api(ruta, datos) {
+  const r = await fetch(ruta, datos ? { method: "POST", body: JSON.stringify(datos) } : {});
+  const j = await r.json();
+  $("error").hidden = !j.error;
+  if (j.error) { $("error").textContent = j.error; parar(); throw new Error(j.error); }
+  return j;
+}
+const paciente = () => ({ episodio: +$("ep").value || 0, dx: $("fdx").value, motivo: $("fmot").value });
+
+async function iniciar() {
+  INFO = await api("/api/info");
+  $("pol").innerHTML = INFO.politicas.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join("");
+  $("fdx").innerHTML += INFO.dx.map(d => `<option value="${d.id}">${d.id} · ${esc(d.nombre)}</option>`).join("");
+  $("fmot").innerHTML += INFO.motivos.map(m => `<option value="${m}">${m.replaceAll("_", " ")}</option>`).join("");
+  $("mConfDx").innerHTML = INFO.dx.map(d => `<option>${d.id}</option>`).join("");
+  $("mPruebas").innerHTML = INFO.pruebas.map(t => `<button data-prueba="${t.id}" title="${esc(t.nombre)}">${t.id} <small>${t.costo}·${t.latencia}p</small></button>`).join("");
+  $("mDecidir").innerHTML = INFO.dx.map(d => `<button data-dx="${d.id}" title="${esc(d.nombre)} → ${d.disposicion}">decidir ${d.id}${d.critico ? " †" : ""}</button>`).join("");
+  $("reglas").innerHTML = INFO.reglas.map(r => `<tr><td class="mono">${r.id}</td><td class="mono">${r.si.map(esc).join(" ∧ ")}</td><td class="mono">${esc(r.entonces)}</td><td>${esc(r.por)}</td></tr>`).join("");
+  nuevo();
+}
+
+async function nuevo() {
+  parar(); traza = []; recibidos = [];
+  S = await api("/api/nuevo", { ...paciente(), politica: $("pol").value, manual });
+  $("resultado").hidden = true; $("manual").hidden = !manual; $("auto").hidden = manual;
+  document.querySelectorAll("#manual button, #paso, #play").forEach(b => b.disabled = false);
+  $("tituloAccion").textContent = manual ? "Sugerencia del agente" : "Próxima acción propuesta";
+  mostrarObs(S.observacion, 0); mostrarPropuesta(S.propuesta); mostrarTraza();
+}
+
+function mostrarObs(o, costo) {
+  $("motivo").textContent = "Motivo: " + o.motivo.replaceAll("_", " ");
+  const s = o.signos_vitales;
+  const lim = { FC: s.FC > 120, FR: s.FR > 30, SatO2: s.SatO2 < 90, PAS: s.PAS < 90, Temp: s.Temp >= 38 };
+  $("signos").innerHTML = Object.keys(lim).map(k => `<div class="signo ${lim[k] ? "mal" : ""}">${k}<b class="mono">${f1(s[k], k === "Temp" ? 1 : 0)}</b></div>`).join("");
+  S.o = o; S.costo = costo; reloj();
+  recibidos.push(...o.resultados.map(([t, r]) => t + (r ? "+" : "−")));
+  chips("recibidos", recibidos, "warn");
+  chips("pendientes", Object.entries(o.pendientes).map(([t, e]) => `${t} · ${e}`), "acc");
+  chips("alertas", o.alertas.map(a => a.startsWith("prueba_tardia:") ? "prueba tardía: " + INFO.pruebas[+a.split(":")[1]].id : a), "warn");
+  document.querySelectorAll("#mPruebas button").forEach(b => b.disabled = b.dataset.prueba in o.pendientes);
+  $("mEsperar").disabled = !Object.keys(o.pendientes).length && !o.confirmacion_pendiente;
+  $("mConf").disabled = !o.confirmacion_disponible;
+}
+
+function reloj() {
+  const o = S.o, conf = o.confirmacion_pendiente ? `pendiente (${o.confirmacion_pendiente.hipotesis})` : o.confirmacion_disponible ? "disponible" : "usada";
+  $("reloj").textContent = `T = ${o.t} de ${INFO.horizonte} · costo ${f1(S.costo, 0)} · confirmación ${conf} · dx real ${$("revelar").checked || S.fin ? S.dx_real : "oculto"}`;
+}
+
+function barra(nombre, p, clase, linea) {
+  return `<div class="fila ${clase}"><span class="mono">${nombre}</span><div class="pista"><div class="relleno" style="width:${100 * p}%"></div>${linea ? `<div class="linea" style="left:${linea}%"></div>` : ""}</div><span class="val">${f1(100 * p)}%</span></div>`;
+}
+
+function mostrarPropuesta(r) {
+  const e = r.estado, b = e.creencia;
+  if (b) {
+    const [L] = lider(b);
+    $("creencia").innerHTML = INFO.dx.map(d => barra(d.id + (d.critico ? " †" : ""), b[d.id],
+      [d.critico ? "crit" : "", d.id === L ? "lider" : "", e.exclusiones.includes(d.id) ? "excl" : ""].join(" "), 60)).join("")
+      + barra("P(crítico)", e.p_critico, "crit", 10);
+  } else {
+    $("creencia").innerHTML = `<p class="vacio">Esta política no mantiene creencias: reacciona con reglas condición–acción (regla «${esc(e.regla)}», etapa ${esc(e.etapa)}).</p>`;
+  }
+  chips("alarmas", e.alarmas || [], "crit");
+  chips("exclusiones", e.exclusiones || []);
+  const disp = (e.reglas_disparadas || []).map(id => INFO.reglas.find(x => x.id === id));
+  $("disparadas").innerHTML = disp.length ? disp.map(x => `<div><span class="chip">${x.id}</span> ${x.si.map(esc).join(" ∧ ")} ⇒ <b>${esc(x.entonces)}</b></div>`).join("") : '<span class="vacio">ninguna</span>';
+  const a = r.decision.accion;
+  $("accion").textContent = a; $("accion").className = "action" + (a.startsWith("decidir") ? " decidir" : "");
+  $("porque").textContent = r.justificacion;
+  $("limites").innerHTML = (r.decision.limites_aplicados || []).map(l => `<span class="chip warn">límite ${l} aplicado</span>`).join("")
+    + Object.entries(r.decision.bloqueadas || {}).map(([k, v]) => `<span class="chip">${esc(k)} bloqueada (${v})</span>`).join("");
+  const alts = (r.decision.alternativas || []).filter(([, v]) => v !== null && !Number.isNaN(v));
+  const hi = Math.max(1, ...alts.map(x => x[1])), lo = Math.min(0, ...alts.map(x => x[1]));
+  $("alternativas").innerHTML = alts.length ? alts.map(([n, v]) => `<div class="fila"><span class="mono">${esc(n)}</span><div class="pista"><div class="relleno lider" style="width:${100 * (v - lo) / (hi - lo)}%;background:var(--accent)"></div></div><span class="val">${f1(v)}</span></div>`).join("") : '<span class="vacio">Esta política no usa búsqueda.</span>';
+  document.querySelectorAll("#manual button").forEach(x => x.classList.remove("rec"));
+  if (manual) {
+    const [tipo, valor] = a.split(":");
+    const sel = { pedir: `[data-prueba="${valor}"]`, decidir: `[data-dx="${valor}"]`, esperar: "#mEsperar", confirmar: "#mConf" }[tipo];
+    document.querySelector("#manual " + sel)?.classList.add("rec");
+    if (tipo === "confirmar") $("mConfDx").value = valor;
+  }
+}
+
+function mostrarTraza() {
+  $("traza").innerHTML = traza.map(r => {
+    const b = r.estado.creencia, L = b ? lider(b) : null;
+    const lims = (r.decision.limites_aplicados || []).map(l => `<span class="chip warn">${l}</span>`).join("")
+      + r.violaciones.map(v => `<span class="chip crit">violó ${v}</span>`).join("");
+    const sug = manual && !r.siguio_recomendacion ? `<div class="nota">sugerido: ${esc(r.decision.accion)}</div>` : "";
+    return `<tr><td class="mono">${r.t}</td><td class="mono">${esc(r.accion_ejecutada)}${sug}</td><td class="mono">${L ? `${L[0]} ${f1(100 * L[1], 0)}%` : "—"}</td><td>${esc(r.justificacion)}</td><td>${lims}</td></tr>`;
+  }).join("") || '<tr><td colspan="5" class="vacio">Aún no se ha ejecutado ningún paso.</td></tr>';
+}
+
+async function paso(accion) {
+  if (!S || S.fin) return;
+  const j = await api("/api/paso", { sesion: S.sesion, accion });
+  traza.push(j.registro);
+  S.fin = j.terminado;
+  mostrarObs(j.observacion, j.costo_acumulado); mostrarTraza();
+  if (j.terminado) {
+    parar(); mostrarResultado(j.resultado);
+    document.querySelectorAll("#manual button, #paso, #play").forEach(b => b.disabled = true);
+  } else mostrarPropuesta(j.propuesta);
+}
+
+function mostrarResultado(r) {
+  const titulo = r.desenlace === "horizonte" ? "Horizonte agotado sin diagnóstico" : r.acierto ? "Diagnóstico correcto" : "Diagnóstico incorrecto";
+  const d = r.desglose;
+  $("resultado").className = "panel resultado " + (r.acierto ? "bien" : "mal");
+  $("resultado").innerHTML = `<div><h2>${titulo}</h2>Real: <b>${esc(r.dx_real)}</b> (${esc(r.dx_real_nombre)})${critico(r.dx_real) ? " †" : ""}<br>
+    Decidido: <b>${esc(r.decision)}</b>${r.disposicion ? " → " + r.disposicion : ""}
+    ${r.error_critico ? '<p style="color:var(--crit);font-weight:600">Error crítico: el cuadro era crítico y no se diagnosticó como tal.</p>' : ""}</div>
+    <div class="mono">U = 100·acierto − costo − T − 500·error crítico<br>U = ${d.acierto} − ${-d.costo} − ${r.pasos} − ${-d.error_critico} = <b>${f1(r.utilidad, 0)}</b></div>`;
+  $("resultado").hidden = false;
+}
+
+function parar() { clearInterval(timer); timer = null; $("play").textContent = "Reproducir"; }
+$("play").onclick = () => { if (timer) return parar(); $("play").textContent = "Pausa"; timer = setInterval(() => paso().catch(parar), 700); };
+
+async function comparar() {
+  const c = await api("/api/comparar", paciente());
+  $("cmpInfo").innerHTML = `Episodio ${c.episodio}: motivo <b>${c.motivo.replaceAll("_", " ")}</b>, diagnóstico real <b>${c.dx_real}</b>.`;
+  $("cmpTabla").innerHTML = c.filas.map(f => `<tr><td>${esc(f.nombre)}</td><td class="mono">${esc(f.decision)}</td>
+    <td>${f.acierto ? "sí" : f.error_critico ? "no · crítico" : "no"}</td><td class="num">${f1(f.costo, 0)}</td><td class="num">${f.pasos}</td>
+    <td class="num">${f.violaciones}</td><td class="num">${f1(f.utilidad, 0)}</td><td class="mono" style="font-size:12px">${f.acciones.join(" → ")}</td></tr>`).join("");
+}
+
+const nada = () => {};
+$("nuevo").onclick = () => nuevo().catch(nada);
+$("azar").onclick = () => { $("ep").value = Math.floor(Math.random() * 2000); nuevo().catch(nada); };
+$("paso").onclick = () => paso().catch(nada);
+$("mAuto").onclick = () => { manual = false; $("mAuto").ariaPressed = "true"; $("mMan").ariaPressed = "false"; $("pol").disabled = false; nuevo().catch(nada); };
+$("mMan").onclick = () => { manual = true; $("mMan").ariaPressed = "true"; $("mAuto").ariaPressed = "false"; $("pol").disabled = true; nuevo().catch(nada); };
+$("revelar").onchange = () => S && reloj();
+$("comparar").onclick = () => comparar().catch(nada);
+$("mPruebas").onclick = e => { const b = e.target.closest("[data-prueba]"); if (b) paso({ tipo: "pedir", valor: b.dataset.prueba }).catch(nada); };
+$("mDecidir").onclick = e => { const b = e.target.closest("[data-dx]"); if (b) paso({ tipo: "decidir", valor: b.dataset.dx }).catch(nada); };
+$("mEsperar").onclick = () => paso({ tipo: "esperar" }).catch(nada);
+$("mConf").onclick = () => paso({ tipo: "confirmar", valor: $("mConfDx").value }).catch(nada);
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.ariaSelected = String(x === b));
+  ["tEp", "tCmp", "tReg"].forEach(id => $(id).hidden = id !== b.dataset.tab);
+});
+iniciar().catch(nada);
+</script>
+</body>
+</html>
