@@ -16,7 +16,7 @@ DISPOSICION = {
     "EPOC": "tratar",
     "ANS": "alta"
 }
-MOTIVOS = ("dolor_toracico", "tos_fiebre", "ortoapnea_edema", "sibilancias", "disnea_subita", "ansiedad_parestesias")
+MOTIVOS = ("dolor_toracico", "tos_fiebre", "ortopnea_edema", "sibilancias", "disnea_subita", "ansiedad_parestesias")
 PRUEBAS = ("ECG", "RX", "TROP", "BNP", "DDIM", "GASO", "ECO", "ANGIO")
 PRUEBA_NOMBRE = ("ECG", "Radiografía de tórax", "Troponina", "Péptido natriurético", "Dímero D", "Gases arteriales", "Ecografía pulmonar", "Angio-TC")
 EVENTOS = ("resultado_discordante", "deterioro", "prueba_tardia")
