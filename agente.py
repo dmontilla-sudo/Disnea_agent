@@ -54,7 +54,7 @@ REGLAS = [
 FACTOR_EXCLUSION = 0.15  # una exclusión multiplica la creencia (no la anula: las pruebas son ruidosas)
 
 def encadenar(hechos):
-    """Encadenamiento hacia adelante hasta punto fijo. Devuelve (hechos, ids disparados)."""
+    """Encadenamiento hacia adelante hasta punto fijo. Devuelve (hechos, ids disparados) se puede decir que es el motor de descición"""
     hechos, disparadas, cambio = set(hechos), [], True
     while cambio:
         cambio = False
