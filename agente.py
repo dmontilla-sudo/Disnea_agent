@@ -76,8 +76,8 @@ def hechos_signos(s):
 
 # estado de creencias
 UMBRAL_DISCORDANCIA = 0.12  # P(resultado | creencia) menor que esto => resultado discordante
-THETA_CRIT = 0.10  # L1
-TAU_CONF = 0.60  # L3
+THETA_CRIT = 0.10  # L1 no dar de alta si la probabnilidad de algo grave supera el 10%
+TAU_CONF = 0.60  # L3 si ningun dsiagnóstico DX supera el 60% pedir segunda opinión
 
 def modelo_agente():
     """El agente cree en un modelo perturbado ±15 % respecto del simulador."""
@@ -93,7 +93,7 @@ def verosimilitud_conf(m, k, res):
     v[k] = m.conf_sens
     return v if res else 1.0 - v
 
-
+#Para cada diagnóstico posible, calcula el puntaje que el agente espera obtener si lo elige ahora. Si elige uno leve y existe probabilidad de que sea grave, se le resta mucho.
 def utilidad_esperada(b):
     """E[U de decidir k ahora] = 100*b_k - 500*P(crítico)*1[k no crítico]."""
     return 100.0 * b - 500.0 * b[CRITICO].sum() * (~CRITICO)
@@ -103,7 +103,7 @@ def normalizar(v):
     s = v.sum()
     return v / s if s > 1e-300 else np.full_like(v, 1 / len(v))
 
-
+#Se puede indicar como la memoria del agente 
 class Creencias:
     """Estado interno: creencia, hechos, alarmas, pruebas hechas/pendientes, pasos restantes."""
 
@@ -165,11 +165,11 @@ class Creencias:
         return int(np.argmax(self.b))
 
     def pruebas_posibles(self):
-        """No pendientes y cuyo resultado alcanza a llegar antes del horizonte."""
+        """Los exámenes que no están pendientes y cuyo resultado alcanza a llegar antes del límite de tiempo."""
         return [j for j in range(8) if j not in self.pendientes and self.m.latencia[j] <= self.pasos_restantes - 1]
 
     def puede_llegar_informacion(self):
-        """¿Algún resultado (nuevo o pendiente) alcanza a llegar antes del horizonte?"""
+        """¿Algún resultado (nuevo o pendiente) alcanza a llegar antes del del limite de tiempo?"""
         limite = self.pasos_restantes - 1
         return bool(self.pruebas_posibles() or self.conf_posible() or any(e <= limite for e in self.pendientes.values())
                     or (self.conf_pendiente is not None and self.conf_pendiente[1] <= limite))
